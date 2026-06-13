@@ -1,0 +1,90 @@
+{% extends 'user/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="mb-0">Donate by Category</h4>
+      <span id="catCount" class="badge bg-primary">{{ categories|length if categories else 0 }}</span>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-12">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <input id="globalSearch" type="text" class="form-control" placeholder="Search by NGO or Category" />
+        </div>
+      </div>
+    </div>
+
+    {% if categories and categories|length > 0 %}
+    <div id="categoryGrid" class="row row-cols-2 row-cols-md-4 row-cols-xl-4 g-3">
+      {% for c in categories %}
+      <div class="col" data-ngo="{{ (c[5] or '')|lower }}" data-category="{{ (c[1] or '')|lower }}">
+        <a href="{{ url_for('user_donate', category_id=c[0]) }}" class="text-decoration-none">
+          <div class="card h-100 p-3 text-center">
+            <div class="mb-2 d-flex justify-content-center">
+              {% if c[3] %}
+                <img src="{{ url_for('static', filename='uploads/' ~ c[3]) }}" alt="{{ c[1] }}" style="width:72px;height:72px;border-radius:12px;object-fit:cover;">
+              {% else %}
+                <div style="width:72px;height:72px;border-radius:12px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;">{{ (c[1] or 'CT')[:2] }}</div>
+              {% endif %}
+            </div>
+            <div class="fw-semibold text-dark">{{ c[1] }}</div>
+            <div class="text-muted small">{{ c[5] }}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">No active categories to show right now.</div>
+    {% endif %}
+  </div>
+
+  <script>
+    function applyFilter() {
+      const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+      const grid = document.getElementById('categoryGrid');
+      if (!grid) return;
+      const items = Array.from(grid.querySelectorAll('.col'));
+      let visible = 0;
+      items.forEach(el => {
+        const ngo = (el.dataset.ngo || '');
+        const cat = (el.dataset.category || '');
+        const show = !q || ngo.includes(q) || cat.includes(q);
+        el.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      const countEl = document.getElementById('catCount');
+      if (countEl) countEl.textContent = String(visible);
+    }
+
+    async function refreshCategories() {
+      try {
+        const res = await fetch('/api/active_categories');
+        const data = await res.json();
+        const items = data.categories || [];
+        const grid = document.getElementById('categoryGrid');
+        if (!grid) return;
+        grid.innerHTML = items.map((c) => {
+          const img = c.image ? `<img src="/static/uploads/${c.image}" alt="${c.name}" style="width:72px;height:72px;border-radius:12px;object-fit:cover;">`
+                               : `<div style=\"width:72px;height:72px;border-radius:12px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;\">${(c.name || 'CT').slice(0,2)}</div>`;
+          return `
+            <div class="col" data-ngo="${(c.ngo_name||'').toLowerCase()}" data-category="${(c.name||'').toLowerCase()}">
+              <a href="/user/donate/${c.id}" class="text-decoration-none">
+                <div class="card h-100 p-3 text-center">
+                  <div class="mb-2 d-flex justify-content-center">${img}</div>
+                  <div class="fw-semibold text-dark">${c.name}</div>
+                  <div class="text-muted small">${c.ngo_name}</div>
+                </div>
+              </a>
+            </div>`
+        }).join('');
+        applyFilter();
+      } catch (e) { /* ignore */ }
+    }
+    // Poll every 10 seconds
+    setInterval(refreshCategories, 10000);
+    document.getElementById('globalSearch')?.addEventListener('input', applyFilter);
+    // Initial count sync
+    applyFilter();
+  </script>
+{% endblock %}

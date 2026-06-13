@@ -1,0 +1,145 @@
+{% extends 'ngo/base.html' %}
+{% block content %}
+  <div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">Campaigns</h1>
+      <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#campaignForm">+ Add New Campaign</button>
+    </div>
+
+    <div id="campaignForm" class="collapse mb-3">
+      <div class="card p-3">
+        <form action="{{ url_for('create_campaign') }}" method="post" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option>Active</option>
+              <option>Pending</option>
+              <option>Completed</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Category Id (optional)</label>
+            <input type="number" name="category_id" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Donors</label>
+            <input type="number" name="donors" class="form-control" value="0">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Raised Amount</label>
+            <input type="number" step="0.01" name="raised" class="form-control" value="0">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Start Date</label>
+            <input type="date" name="start_date" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">End Date</label>
+            <input type="date" name="end_date" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3"></textarea>
+          </div>
+          <div class="col-12 text-end">
+            <button class="btn btn-success">Create Campaign</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for c in campaign %}
+        <div class="col">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h5 class="card-title mb-1">{{ c[3] }}</h5>
+                  <small class="text-muted">Status: {{ c[5] or 'Pending' }}</small>
+                </div>
+                <div class="text-nowrap">
+                  {% if c[5] != 'Active' %}
+                  <form action="{{ url_for('start_campaign', campaign_id=c[0]) }}" method="post" class="d-inline">
+                    <button class="btn btn-sm btn-success">Start</button>
+                  </form>
+                  {% endif %}
+                  <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCampaign{{ c[0] }}">Edit</button>
+                  <form action="{{ url_for('delete_campaign', campaign_id=c[0]) }}" method="post" class="d-inline">
+                    <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this campaign?')">Delete</button>
+                  </form>
+                </div>
+              </div>
+              <p class="mt-2 mb-1">Donors: {{ c[6] or 0 }} | Raised: ₹{{ c[7] or 0 }}</p>
+              <p class="text-muted">{{ c[4] }}</p>
+              {% if c[8] or c[9] %}
+                <small class="text-muted">{{ c[8] or '' }}{% if c[9] %} - {{ c[9] }}{% endif %}</small>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Edit Campaign Modal -->
+        <div class="modal fade" id="editCampaign{{ c[0] }}" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">Edit Campaign</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <form action="{{ url_for('update_campaign', campaign_id=c[0]) }}" method="post" class="modal-body">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input type="text" name="name" value="{{ c[3] }}" class="form-control" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                      <option {{ 'selected' if c[5]=='Active' else '' }}>Active</option>
+                      <option {{ 'selected' if c[5]=='Pending' else '' }}>Pending</option>
+                      <option {{ 'selected' if c[5]=='Completed' else '' }}>Completed</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Category Id</label>
+                    <input type="number" name="category_id" value="{{ c[2] or '' }}" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Donors</label>
+                    <input type="number" name="donors" value="{{ c[6] or 0 }}" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Raised Amount</label>
+                    <input type="number" step="0.01" name="raised" value="{{ c[7] or 0 }}" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Start Date</label>
+                    <input type="date" name="start_date" value="{{ c[8] }}" class="form-control">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">End Date</label>
+                    <input type="date" name="end_date" value="{{ c[9] }}" class="form-control">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3">{{ c[4] }}</textarea>
+                  </div>
+                  <div class="col-12 text-end">
+                    <button class="btn btn-primary">Save Changes</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="col"><div class="alert alert-info">No campaigns yet. Create one using the form above.</div></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

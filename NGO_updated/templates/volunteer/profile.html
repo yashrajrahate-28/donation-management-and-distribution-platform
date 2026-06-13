@@ -1,0 +1,60 @@
+{% extends 'volunteer/base.html' %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8">
+      <div class="card shadow-sm p-4">
+        <div class="d-flex align-items-center mb-4">
+          {% if volunteer.avatar %}
+            <img src="{{ url_for('static', filename='uploads/' ~ volunteer.avatar) }}" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" class="me-3 border">
+          {% else %}
+            <div class="me-3" style="width:96px;height:96px;border-radius:50%;background:#f1f3f5;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;">{{ (volunteer.full_name or 'VO')[0:2] }}</div>
+          {% endif %}
+          <div>
+            <h5 class="mb-0">{{ volunteer.full_name }}</h5>
+            <small class="text-muted">{{ volunteer.email }}</small>
+          </div>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <input type="text" name="full_name" value="{{ volunteer.full_name or '' }}" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" value="{{ volunteer.email or '' }}" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" value="{{ volunteer.phone or '' }}" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Avatar</label>
+            <input type="file" name="avatar" accept="image/*" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Address</label>
+            <input type="text" name="address" value="{{ volunteer.address or '' }}" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">City</label>
+            <input type="text" name="city" value="{{ volunteer.city or '' }}" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">State</label>
+            <input type="text" name="state" value="{{ volunteer.state or '' }}" class="form-control">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Skills / Interests</label>
+            <textarea name="skills" rows="3" class="form-control">{{ volunteer.skills or '' }}</textarea>
+          </div>
+          <div class="col-12 text-end">
+            <button class="btn btn-danger">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

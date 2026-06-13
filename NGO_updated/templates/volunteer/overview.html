@@ -1,0 +1,121 @@
+{% extends 'volunteer/base.html' %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row g-4">
+    <div class="col-12">
+      <div class="card shadow-sm p-3 d-flex flex-row align-items-center">
+        {% if volunteer.avatar %}
+          <img src="{{ url_for('static', filename='uploads/' ~ volunteer.avatar) }}" alt="Avatar" style="width:64px;height:64px;border-radius:50%;object-fit:cover;" class="me-3">
+        {% else %}
+          <div class="me-3" style="width:64px;height:64px;border-radius:50%;background:#f1f3f5;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;">{{ (volunteer.full_name or 'VO')[0:2] }}</div>
+        {% endif %}
+        <div>
+          <h5 class="mb-0">Welcome, {{ volunteer.full_name }}</h5>
+          <small class="text-muted">{{ volunteer.email }}</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchAssignments(){
+      try{
+        const res = await fetch("{{ url_for('api_volunteer_assignments') }}", {cache:'no-store'});
+        const data = await res.json();
+        return data.assignments || [];
+      }catch(e){ return []; }
+    }
+
+    async function updateStatus(assignmentId, status){
+      try{
+        const res = await fetch("{{ url_for('volunteer_assignment_status') }}", {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ assignment_id: assignmentId, status })
+        });
+        const j = await res.json();
+        if(j && j.ok){ renderAll(); }
+      }catch(e){}
+    }
+
+    // Render compact KPIs and recent activity for overview
+    function renderOverview(){
+      fetchAssignments().then(list => {
+        const now = new Date();
+        const inProgress = list.filter(a => a.status === 'In-Progress').length;
+        const pending = list.filter(a => a.status !== 'Completed' && a.status !== 'In-Progress').length;
+        const completed = list.filter(a => a.status === 'Completed').length;
+
+        // Inject KPI cards below header if not present
+        let kpiRow = document.getElementById('kpiRow');
+        if(!kpiRow){
+          const container = document.querySelector('.container-fluid > .row');
+          kpiRow = document.createElement('div');
+          kpiRow.className = 'col-12';
+          kpiRow.innerHTML = `
+            <div class="row g-4 mt-1" id="kpiRow">
+              <div class="col-12 col-md-4">
+                <div class="card p-3 text-center shadow-sm">
+                  <i class="bi bi-hourglass-split fs-1 text-primary"></i>
+                  <h6 class="mt-2">In-Progress Pickups</h6>
+                  <div class="fs-4 fw-bold" id="kpiInProgress">0</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="card p-3 text-center shadow-sm">
+                  <i class="bi bi-truck fs-1 text-warning"></i>
+                  <h6 class="mt-2">Pending Pickups</h6>
+                  <div class="fs-4 fw-bold" id="kpiPending">0</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="card p-3 text-center shadow-sm">
+                  <i class="bi bi-check2-circle fs-1 text-success"></i>
+                  <h6 class="mt-2">Completed Deliveries</h6>
+                  <div class="fs-4 fw-bold" id="kpiCompleted">0</div>
+                </div>
+              </div>
+            </div>`;
+          container?.appendChild(kpiRow);
+        }
+        document.getElementById('kpiInProgress').textContent = inProgress;
+        document.getElementById('kpiPending').textContent = pending;
+        document.getElementById('kpiCompleted').textContent = completed;
+
+        // Recent activity list (latest 6)
+        let actWrap = document.getElementById('activityWrap');
+        if(!actWrap){
+          const container = document.querySelector('.container-fluid > .row');
+          actWrap = document.createElement('div');
+          actWrap.className = 'col-12';
+          actWrap.id = 'activityWrap';
+          actWrap.innerHTML = `
+            <div class="card p-3 shadow-sm mt-1">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Recent Activity</h6>
+                <small class="text-muted" id="lastUpdated">Updated just now</small>
+              </div>
+              <ul class="list-group list-group-flush" id="activityList"></ul>
+            </div>`;
+          container?.appendChild(actWrap);
+        }
+        const recent = list.slice(0, 6);
+        const items = recent.map(a => {
+          const badge = a.status === 'Completed' ? 'success' : (a.status === 'In-Progress' ? 'primary' : 'secondary');
+          return `<li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold">${a.category || 'Pickup'} • ${a.items || '—'}</div>
+              <div class="text-muted small">Donor: ${a.donor || ''} • NGO: ${a.ngo_name || ''} • ${a.created_at || ''}</div>
+            </div>
+            <span class="badge bg-${badge}">${a.status}</span>
+          </li>`;
+        }).join('') || `<li class="list-group-item text-center text-muted">No activity yet.</li>`;
+        document.getElementById('activityList').innerHTML = items;
+        document.getElementById('lastUpdated').textContent = `Updated ${now.toLocaleTimeString()}`;
+      });
+    }
+
+    renderOverview();
+    setInterval(renderOverview, 15000);
+  </script>
+</div>
+{% endblock %}

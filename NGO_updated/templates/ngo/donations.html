@@ -1,0 +1,110 @@
+{% extends 'ngo/base.html' %}
+{% block content %}
+  <div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">Donations</h1>
+      <button class="btn btn-success" data-bs-toggle="collapse" data-bs-target="#donForm">+ Add Donation</button>
+    </div>
+
+    <div id="donForm" class="collapse mb-3">
+      <div class="card p-3">
+        <form class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Donor Name</label>
+            <input type="text" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Amount (₹)</label>
+            <input type="number" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Payment Mode</label>
+            <select class="form-select"><option>UPI</option><option>Credit Card</option><option>Bank Transfer</option></select>
+          </div>
+          <div class="col-12 text-end">
+            <button class="btn btn-success" type="button">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card p-3">
+      <div class="table-responsive">
+        <table class="table table-striped align-middle" id="donationsTable">
+          <thead class="table-dark">
+            <tr>
+              <th class="text-nowrap">S.No</th>
+              <th>Image</th>
+              <th>Donor</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Amount / Items</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="donationsBody">
+            {% for d in donations %}
+              <tr>
+                <td class="text-muted">{{ loop.index }}</td>
+                <td>
+                  {% if d[8] %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ d[8]) }}" alt="Donation" style="width:40px;height:40px;object-fit:cover;border-radius:8px;" />
+                  {% else %}
+                    <div class="bg-light d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;border-radius:8px;">—</div>
+                  {% endif %}
+                </td>
+                <td>{{ d[1] }}</td>
+                <td>{{ d[7] }}</td>
+                <td>{{ d[2] or '—' }}</td>
+                <td>
+                  {% if d[2] == 'money' %}
+                    ₹{{ '%.2f'|format(d[3] or 0) }}
+                  {% else %}
+                    {{ d[4] or '—' }}
+                  {% endif %}
+                </td>
+                <td>
+                  {% set st = d[5] %}
+                  <span class="badge {% if st=='Completed' %}bg-success{% elif st=='Pending' %}bg-secondary{% elif st=='Cancelled' %}bg-danger{% else %}bg-primary{% endif %}">{{ st }}</span>
+                </td>
+                <td>{{ d[6] }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="8" class="text-center text-muted">No donations yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+    <script>
+  async function fetchDonations(){
+    try{
+      const res = await fetch("{{ url_for('api_ngo_donations') }}", {cache:'no-store'});
+      const data = await res.json();
+      const body = document.getElementById('donationsBody');
+      if(!body) return;
+      const uploadsBase = "{{ url_for('static', filename='uploads/') }}";
+      const rows = (data.donations||[]).map((d, idx) => {
+        const img = d.donation_image ? `<img src="${uploadsBase + d.donation_image}" alt="Donation" style="width:40px;height:40px;object-fit:cover;border-radius:8px;" />` : `<div class="bg-light d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;border-radius:8px;">—</div>`;
+        const amtOrItems = d.donation_type==='money' ? `₹${Number(d.amount||0).toFixed(2)}` : (d.items||'—');
+        const badgeCls = d.status==='Completed' ? 'bg-success' : (d.status==='Pending' ? 'bg-secondary' : (d.status==='Cancelled' ? 'bg-danger' : 'bg-primary'));
+        return `<tr>
+          <td class="text-muted">${idx+1}</td>
+          <td>${img}</td>
+          <td>${d.donor||''}</td>
+          <td>${d.category_name||''}</td>
+          <td>${d.donation_type||'—'}</td>
+          <td>${amtOrItems}</td>
+          <td><span class="badge ${badgeCls}">${d.status||''}</span></td>
+          <td>${d.created_at||''}</td>
+        </tr>`;
+      }).join('');
+      body.innerHTML = rows || `<tr><td colspan="8" class="text-center text-muted">No donations yet.</td></tr>`;
+    }catch(e){ /* silent */ }
+  }
+  fetchDonations();
+  setInterval(fetchDonations, 15000);
+  </script>
+{% endblock %}

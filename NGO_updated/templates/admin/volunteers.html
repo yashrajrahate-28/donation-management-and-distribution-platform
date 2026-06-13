@@ -1,0 +1,53 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 mb-0">Volunteers <span class="text-muted">(Total: {{ total_volunteers }})</span></h2>
+      <input type="search" class="form-control form-control-sm w-auto js-table-search" data-target="#tblVolunteers" placeholder="Search volunteers..." />
+    </div>
+    <div class="card p-3">
+      <div class="table-responsive">
+        <table class="table align-middle" id="tblVolunteers">
+          <thead>
+            <tr>
+              <th class="text-nowrap">S.No</th>
+              <th>NGO Logo</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>NGO</th>
+              <th>Status</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in volunteers %}
+              <tr>
+                <td class="text-muted">{{ loop.index }}</td>
+                <td>
+                  {% if v[6] %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ v[6]) }}" alt="NGO" style="width:40px;height:40px;object-fit:cover;border-radius:8px;" />
+                  {% else %}
+                    <div class="bg-light d-inline-flex align-items-center justify-content-center" style="width:40px;height:40px;border-radius:8px;">—</div>
+                  {% endif %}
+                </td>
+                <td>{{ v[1] }}</td>
+                <td>{{ v[2] }}</td>
+                <td>{{ v[5] }}</td>
+                <td>
+                  {% if v[3] == 'Active' %}
+                    <span class="badge bg-success">Active</span>
+                  {% else %}
+                    <span class="badge bg-secondary">{{ v[3] }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ v[4] }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="7" class="text-center text-muted">No volunteers found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endblock %}

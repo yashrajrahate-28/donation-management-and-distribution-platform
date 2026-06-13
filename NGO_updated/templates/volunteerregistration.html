@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Registration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background: #fff;
+    }
+
+    .container {
+      display: flex;
+      min-height: 100vh;
+      flex-wrap: wrap;
+    }
+
+    .left {
+      flex: 1;
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .left h1 {
+      color: #ff5c5c;
+      font-size: 2.5rem;
+    }
+
+    .left p {
+      margin-top: 15px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .shape-img {
+      margin: 30px auto;
+      width: 450px;
+      height: 250px;
+      background: url('/static/images/alide10.webp') center/cover no-repeat;
+    }
+
+    .right {
+      flex: 1;
+      background: #18324f;
+      background-image: url(/static/images/moroccan-flower-dark.png);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .form-box {
+      background: white;
+      color: black;
+      padding: 30px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0px 6px 20px rgba(0,0,0,0.1);
+    }
+
+    .form-box h2 {
+      margin-bottom: 20px;
+      color: #ff5c5c;
+    }
+
+    .form-box input,
+    .form-box select,
+    .form-box textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+
+    .form-box button {
+      width: 100%;
+      padding: 12px;
+      background: #ff5c5c;
+      border: none;
+      color: white;
+      font-size: 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .form-box button:hover {
+      background: #e14b4b;
+    }
+
+    .home-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #ff5c5c;
+      background: white;
+      border: 2px solid #ff5c5c;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: 0.3s ease;
+      box-shadow: 0px 3px 8px rgba(0,0,0,0.15);
+    }
+
+    .home-btn:hover {
+      background: #ff5c5c;
+      color: white;
+    }
+
+    @media(max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      .left, .right {
+        flex: unset;
+        width: 100%;
+        padding: 40px 20px;
+      }
+      .left h1 {
+        font-size: 2rem;
+      }
+      .shape-img {
+        width: 200px;
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h3><a href="/" class="home-btn">Home</a></h3>
+
+    <!-- Left Side -->
+    <div class="left">
+      <div class="shape-img"></div>
+      <h1>Become a Volunteer</h1>
+      <p>Join hands with us! Fill out this form to become a volunteer and help us make a positive impact in society.</p>
+    </div>
+
+    <!-- Right Side -->
+    <div class="right">
+      <div class="form-box">
+        <h2>Volunteer Registration</h2>
+        <form action="/volunteerregistration" method="post">
+          {% if error %}
+          <p style="color:red; text-align:center; margin: 0 0 8px;">{{ error }}</p>
+          {% endif %}
+          <input type="text" name="full_name" placeholder="Full Name" required>
+          <select name="gender" required>
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="number" name="age" placeholder="Age" required>
+          <input type="text" name="address" placeholder="Address" required>
+          <input type="text" name="city" placeholder="City" required>
+          <input type="text" name="state" placeholder="State" required>
+          <input type="email" name="email" placeholder="Email Address" required>
+          <input type="tel" name="phone" placeholder="Phone Number" required>
+          <textarea name="skills" rows="3" placeholder="Skills or Areas of Interest"></textarea>
+          <input type="password" name="password" placeholder="Create Password" required>
+          <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+          <button type="submit">Register as Volunteer</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

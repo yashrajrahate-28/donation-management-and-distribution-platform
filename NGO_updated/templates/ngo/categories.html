@@ -1,0 +1,118 @@
+{% extends 'ngo/base.html' %}
+{% block content %}
+  <div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">Categories</h1>
+      <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#categoryForm">+ Add New Category</button>
+    </div>
+
+    <div id="categoryForm" class="collapse mb-3">
+      <div class="card p-3">
+        <form action="{{ url_for('create_category') }}" method="post" enctype="multipart/form-data" class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Active</label>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="active" id="activeCheck" checked>
+              <label class="form-check-label" for="activeCheck">Active</label>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="3"></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Category Image (optional)</label>
+            <input type="file" name="image" accept="image/*" class="form-control">
+          </div>
+          <div class="col-12 text-end">
+            <button class="btn btn-success">Create Category</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th style="width:88px;">Image</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Active</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td>
+                {% if c[4] %}
+                  <img src="{{ url_for('static', filename='uploads/' ~ c[4]) }}" alt="cat" style="width:64px;height:64px;object-fit:cover;border-radius:6px;">
+                {% else %}
+                  <div class="text-muted small">No image</div>
+                {% endif %}
+              </td>
+              <td>{{ c[1] }}</td>
+              <td>{{ c[2] }}</td>
+              <td>
+                <span class="badge {{ 'bg-success' if c[3] else 'bg-secondary' }}">{{ 'Active' if c[3] else 'Inactive' }}</span>
+              </td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCategory{{ c[0] }}">Edit</button>
+                <form action="{{ url_for('delete_category', category_id=c[0]) }}" method="post" class="d-inline">
+                  <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this category?')">Delete</button>
+                </form>
+              </td>
+            </tr>
+
+            <!-- Edit Category Modal -->
+            <div class="modal fade" id="editCategory{{ c[0] }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Edit Category</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <form action="{{ url_for('update_category', category_id=c[0]) }}" method="post" enctype="multipart/form-data" class="modal-body">
+                    <div class="row g-3">
+                      <div class="col-12">
+                        <label class="form-label">Name</label>
+                        <input type="text" name="name" value="{{ c[1] }}" class="form-control" required>
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" class="form-control" rows="3">{{ c[2] }}</textarea>
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label">Change Image (optional)</label>
+                        <input type="file" name="image" accept="image/*" class="form-control">
+                        {% if c[4] %}
+                          <div class="form-text">Current: {{ c[4] }}</div>
+                        {% endif %}
+                      </div>
+                      <div class="col-12">
+                        <div class="form-check">
+                          <input class="form-check-input" type="checkbox" name="active" id="active{{ c[0] }}" {{ 'checked' if c[3] else '' }}>
+                          <label class="form-check-label" for="active{{ c[0] }}">Active</label>
+                        </div>
+                      </div>
+                      <div class="col-12 text-end">
+                        <button class="btn btn-primary">Save Changes</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <tr><td colspan="4" class="text-center text-muted">No categories yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

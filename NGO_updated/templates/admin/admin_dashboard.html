@@ -1,0 +1,66 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <div class="mb-3">
+      <h2 class="h4 mb-1">Welcome, Admin 👋</h2>
+      <div class="text-muted">Quick actions and summaries.</div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-12 col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="#">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="text-muted small">Manage</div>
+                <div class="fw-semibold">NGOs</div>
+              </div>
+              <i class="bi bi-people text-primary" style="font-size:1.6rem;"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="#">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="text-muted small">Manage</div>
+                <div class="fw-semibold">Categories</div>
+              </div>
+              <i class="bi bi-grid text-danger" style="font-size:1.6rem;"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="#">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="text-muted small">Oversee</div>
+                <div class="fw-semibold">Campaigns</div>
+              </div>
+              <i class="bi bi-bullseye text-success" style="font-size:1.6rem;"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <a class="text-decoration-none" href="#">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <div class="text-muted small">View</div>
+                <div class="fw-semibold">Users</div>
+              </div>
+              <i class="bi bi-person-check text-secondary" style="font-size:1.6rem;"></i>
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+{% endblock %}
+

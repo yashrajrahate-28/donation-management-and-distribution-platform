@@ -1,0 +1,67 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <h2 class="h5 mb-3">Settings</h2>
+    <div class="row g-3">
+      <div class="col-12 col-xl-4">
+        <div class="card p-3 h-100 text-center">
+          <h6 class="mb-3">Profile</h6>
+          <div class="d-flex flex-column align-items-center">
+            {% if session.get('admin_avatar') %}
+              <img src="{{ url_for('static', filename='uploads/' ~ session.get('admin_avatar')) }}" class="rounded-circle mb-2" style="width:100px;height:100px;object-fit:cover;" alt="Admin Avatar" />
+            {% else %}
+              <div class="rounded-circle d-inline-flex align-items-center justify-content-center bg-light text-dark mb-2" style="width:100px;height:100px;font-weight:700;font-size:2rem;">
+                {{ (session.get('admin_name','Admin')[:1] if session.get('admin_name') else 'A') | upper }}
+              </div>
+            {% endif %}
+            <div class="fw-semibold">{{ session.get('admin_name', 'Admin') }}</div>
+            <div class="text-muted small">Administrator</div>
+          </div>
+          <hr />
+          <form method="post" enctype="multipart/form-data">
+            <div class="mb-3 text-start">
+              <label class="form-label">Display Name</label>
+              <input type="text" class="form-control" name="display_name" value="{{ session.get('admin_name', 'Admin') }}" />
+            </div>
+            <div class="mb-3 text-start">
+              <label class="form-label">Profile Image</label>
+              <input type="file" class="form-control" name="avatar" accept="image/*" />
+            </div>
+            <div class="d-grid">
+              <button class="btn btn-primary" type="submit">Update Profile</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-12 col-xl-8">
+        <div class="card p-3 h-100">
+          <h6 class="mb-3">General</h6>
+          <form>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Site Name</label>
+                <input type="text" class="form-control" placeholder="KindConnect" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Support Email</label>
+                <input type="email" class="form-control" placeholder="support@example.com" />
+              </div>
+              <div class="col-12">
+                <button class="btn btn-outline-secondary btn-sm" type="button">Save</button>
+              </div>
+            </div>
+          </form>
+          <hr />
+          <h6 class="mb-3">Security</h6>
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <div>
+              <div class="fw-semibold">Two-factor authentication</div>
+              <div class="text-muted small">Add an extra layer of security to your account.</div>
+            </div>
+            <button class="btn btn-outline-secondary btn-sm" type="button">Configure</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

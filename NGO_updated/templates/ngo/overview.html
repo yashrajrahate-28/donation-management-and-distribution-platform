@@ -1,0 +1,221 @@
+{% extends 'ngo/base.html' %}
+{% block head %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .kpi-card{ position:relative; overflow:hidden; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.06); }
+    .kpi-card::after{ content:''; position:absolute; inset:auto -40px -40px auto; width:140px; height:140px; background:rgba(255,92,92,.12); border-radius:999px; }
+    .kpi-label{ font-size:.78rem; letter-spacing:.02em; text-transform:uppercase; color:#6c757d; }
+    .kpi-value{ font-size:1.85rem; font-weight:700; line-height:1.1; color:#0f2238; }
+    body.dark .kpi-value{ color:#f1f3f5; }
+    .kpi-sub{ font-size:.88rem; }
+    .kpi-icon{ width:44px; height:44px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; font-size:1.35rem; }
+    .chart-wrap{ position:relative; height:320px; }
+    @media (max-width: 576px){ .chart-wrap{ height:260px; } .kpi-value{ font-size:1.6rem; } }
+  </style>
+{% endblock %}
+{% block content %}
+  <div class="container-fluid fade-in">
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2 mb-3">
+      <div>
+        <h3 class="mb-1">Welcome, {{ ngo_name }}</h3>
+        <div class="text-muted">Real-time operations and donation trends.</div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge text-bg-light border" id="js-last-updated">Updating…</span>
+        <button class="btn btn-sm btn-outline-secondary" id="js-refresh" type="button">
+          <i class="bi bi-arrow-repeat me-1"></i>Refresh
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Volunteers</div>
+              <div class="kpi-value" data-kpi="volunteers_total">0</div>
+              <div class="kpi-sub text-muted">Total</div>
+            </div>
+            <div class="kpi-icon bg-danger-subtle text-danger"><i class="bi bi-people"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Active Campaigns</div>
+              <div class="kpi-value" data-kpi="campaigns_active">0</div>
+              <div class="kpi-sub text-muted">Running</div>
+            </div>
+            <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-bullseye"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Total Donations</div>
+              <div class="kpi-value" data-kpi="donations_total">0</div>
+              <div class="kpi-sub text-muted">Received</div>
+            </div>
+            <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-box2-heart"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex align-items-start justify-content-between">
+            <div>
+              <div class="kpi-label">Total Raised</div>
+              <div class="kpi-value" data-kpi="total_raised" data-format="currency">0</div>
+              <div class="kpi-sub text-muted">From campaigns</div>
+            </div>
+            <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-cash-coin"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-lg-8">
+        <div class="card p-3 h-100" style="border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.06);">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="fw-semibold">Donations per day</div>
+            <div class="text-muted small">Last 14 days</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="js-donations-chart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-4">
+        <div class="card p-3 h-100" style="border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.06);">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="fw-semibold">Amount trend</div>
+            <div class="text-muted small">Last 14 days</div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="js-amount-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="mb-3">Recent Volunteers</h4>
+    <div class="card shadow-sm p-3" style="border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.06);">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead class="table-dark">
+            <tr><th>Id</th><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for v in volunteers %}
+              <tr>
+                <td>{{ v[0] }}</td>
+                <td>{{ v[1] }}</td>
+                <td>{{ v[2] }}</td>
+                <td>{{ v[3] }}</td>
+                <td><span class="badge {{ 'bg-success' if v[4] == 'Active' else 'bg-secondary' }}">{{ v[4] }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted">No volunteers yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const metricsUrl = "{{ url_for('ngo_metrics') }}";
+    const fmtInt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+    const fmtCurrency = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+
+    function setLastUpdated(iso){
+      const el = document.getElementById('js-last-updated');
+      if(!el) return;
+      if(!iso){ el.textContent = 'Updated'; return; }
+      try{ el.textContent = `Updated ${new Date(iso).toLocaleString()}`; }
+      catch(e){ el.textContent = 'Updated'; }
+    }
+
+    function animateNumber(el, to){
+      const format = el.getAttribute('data-format');
+      const fromRaw = (el.getAttribute('data-prev') || '').toString();
+      const from = fromRaw ? Number(fromRaw) : 0;
+      const start = performance.now();
+      const dur = 450;
+      function render(v){
+        el.textContent = (format === 'currency') ? fmtCurrency.format(v || 0) : fmtInt.format(v || 0);
+      }
+      function step(t){
+        const p = Math.min(1, (t - start) / dur);
+        const v = from + (to - from) * (p < 1 ? (1 - Math.pow(1 - p, 3)) : 1);
+        render(v);
+        if(p < 1) requestAnimationFrame(step);
+      }
+      el.setAttribute('data-prev', String(to));
+      requestAnimationFrame(step);
+    }
+
+    const donCtx = document.getElementById('js-donations-chart');
+    const amtCtx = document.getElementById('js-amount-chart');
+
+    const donationsChart = donCtx ? new Chart(donCtx, {
+      type: 'bar',
+      data: { labels: [], datasets: [{ label: 'Donations', data: [], backgroundColor: 'rgba(13,110,253,.22)', borderColor: '#0d6efd', borderWidth: 1, borderRadius: 10 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    }) : null;
+
+    const amountChart = amtCtx ? new Chart(amtCtx, {
+      type: 'line',
+      data: { labels: [], datasets: [{ label: 'Amount', data: [], borderColor: '#ff5c5c', backgroundColor: 'rgba(255,92,92,.12)', tension: .35, fill: true, pointRadius: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, interaction: { mode: 'index', intersect: false }, scales: { y: { beginAtZero: true, ticks: { callback: (v)=> fmtInt.format(v) } } } }
+    }) : null;
+
+    function applyMetrics(data){
+      const kpis = (data && data.kpis) ? data.kpis : {};
+      document.querySelectorAll('[data-kpi]').forEach(el => {
+        const key = el.getAttribute('data-kpi');
+        animateNumber(el, Number(kpis[key] ?? 0));
+      });
+      const series = (data && data.series) ? data.series : {};
+      const labels = Array.isArray(series.labels) ? series.labels : [];
+
+      if(donationsChart){
+        donationsChart.data.labels = labels;
+        donationsChart.data.datasets[0].data = Array.isArray(series.donations_per_day) ? series.donations_per_day : [];
+        donationsChart.update('none');
+      }
+      if(amountChart){
+        amountChart.data.labels = labels;
+        amountChart.data.datasets[0].data = Array.isArray(series.amount_per_day) ? series.amount_per_day : [];
+        amountChart.update('none');
+      }
+      setLastUpdated(data && data.server_time ? data.server_time : null);
+    }
+
+    let refreshTimer = null;
+    async function refreshMetrics(){
+      try{
+        const res = await fetch(metricsUrl, { headers: { 'Accept': 'application/json' } });
+        if(!res.ok) throw new Error('bad response');
+        applyMetrics(await res.json());
+      }catch(e){
+        setLastUpdated(null);
+      }
+    }
+
+    function startAutoRefresh(){
+      if(refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(refreshMetrics, 5000);
+    }
+
+    document.getElementById('js-refresh')?.addEventListener('click', refreshMetrics);
+    refreshMetrics();
+    startAutoRefresh();
+  </script>
+{% endblock %}

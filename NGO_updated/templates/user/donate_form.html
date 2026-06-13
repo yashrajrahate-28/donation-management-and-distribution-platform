@@ -1,0 +1,149 @@
+{% extends 'user/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-9 col-xl-8">
+        <div class="card shadow-sm p-3 p-md-4">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-3">
+              {% if category and category[3] %}
+                <img src="{{ url_for('static', filename='uploads/' ~ category[3]) }}" alt="{{ category[1] }}" style="width:60px;height:60px;border-radius:12px;object-fit:cover;">
+              {% else %}
+                <div style="width:60px;height:60px;border-radius:12px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;">{{ (category[1] if category else 'CT')[:2] }}</div>
+              {% endif %}
+              <div>
+                <div class="h5 mb-0">Donate to {{ category[1] if category else '' }}</div>
+                <div class="text-muted small">NGO: {{ category[5] if category else '' }}</div>
+              </div>
+            </div>
+            <a href="{{ url_for('user_donations') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back</a>
+          </div>
+
+          {% if category and category[2] %}
+          <p class="text-muted small mb-3">{{ category[2] }}</p>
+          {% endif %}
+
+          {% if success %}
+          <div class="alert alert-success py-2 mb-3">Thank you! Your donation has been submitted successfully.</div>
+          {% endif %}
+
+          {% if error %}
+          <div class="alert alert-warning py-2 mb-3">{{ error }}</div>
+          {% endif %}
+
+          <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+            <input type="hidden" id="categoryType" value="{{ (category[7] or '') if category else '' }}">
+            <div class="mb-3" id="typeSelector">
+              <label class="form-label">Donation Type</label>
+              <div class="d-flex flex-wrap gap-2">
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <input type="radio" name="donation_type" value="money" class="form-check-input me-1"> Money
+                </label>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <input type="radio" name="donation_type" value="food" class="form-check-input me-1"> Food
+                </label>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <input type="radio" name="donation_type" value="goods" class="form-check-input me-1"> Goods
+                </label>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                  <input type="radio" name="donation_type" value="other" class="form-check-input me-1"> Other
+                </label>
+              </div>
+            </div>
+
+            <div id="moneyFields" class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label">Amount (₹)</label>
+                <input type="text" inputmode="decimal" name="amount" class="form-control" placeholder="e.g. 500" autocomplete="off">
+                <div class="form-text">Enter numbers only. Decimals allowed.</div>
+              </div>
+            </div>
+
+            <div id="goodsFields" class="row g-3 d-none">
+              <div class="col-12">
+                <label class="form-label">Items Description</label>
+                <textarea name="items_goods" rows="3" class="form-control" placeholder="e.g. Rice 10kg, Blankets 5, etc."></textarea>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Upload Image (optional)</label>
+                <input type="file" name="donation_image" accept="image/*" class="form-control">
+                <div class="form-text">Add a photo of items to help NGO plan pickup.</div>
+              </div>
+            </div>
+
+            <div id="foodFields" class="row g-3 d-none">
+              <div class="col-12">
+                <label class="form-label">Food Details</label>
+                <textarea name="items_food" rows="3" class="form-control" placeholder="e.g. Cooked meals for 20 people, Dry ration, etc."></textarea>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label">Upload Image (optional)</label>
+                <input type="file" name="donation_image" accept="image/*" class="form-control">
+                <div class="form-text">A photo helps the NGO verify and coordinate better.</div>
+              </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+              <div class="col-12">
+                <label class="form-label">Notes (optional)</label>
+                <textarea name="notes" rows="3" class="form-control" placeholder="Any instructions or message for the NGO"></textarea>
+              </div>
+              <div class="col-12 text-end">
+                <button class="btn btn-danger">Submit Donation</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleFields(type){
+      const money = document.getElementById('moneyFields');
+      const goods = document.getElementById('goodsFields');
+      const food  = document.getElementById('foodFields');
+      money.classList.toggle('d-none', type !== 'money');
+      goods.classList.toggle('d-none', type !== 'goods');
+      food.classList.toggle('d-none',  type !== 'food');
+    }
+    const radios = document.querySelectorAll('input[name="donation_type"]');
+    radios.forEach(r => r.addEventListener('change', () => toggleFields(r.value)));
+
+    // sanitize amount in real-time
+    (function(){
+      const amt = document.querySelector('input[name="amount"]');
+      if(!amt) return;
+      amt.addEventListener('input', () => {
+        // keep digits and a single dot
+        let v = amt.value.replace(/[^0-9.]/g, '');
+        const parts = v.split('.');
+        if (parts.length > 2) {
+          v = parts[0] + '.' + parts.slice(1).join('');
+        }
+        amt.value = v;
+      });
+      // prevent scroll-wheel accidental changes
+      amt.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+    })();
+
+    // initialize according to category's fixed type if provided
+    const fixed = document.getElementById('categoryType')?.value?.trim();
+    if (fixed) {
+      // hide selector and set the matching radio
+      document.getElementById('typeSelector')?.classList.add('d-none');
+      const match = Array.from(radios).find(r => r.value === fixed);
+      if (match) { match.checked = true; toggleFields(fixed); }
+      else { toggleFields('other'); }
+    } else {
+      // choose default from category name keywords
+      const catName = ({{ category[1]|default('')|tojson }}).toLowerCase();
+      let def = 'money';
+      if (catName.includes('food')) def = 'food';
+      else if (catName.includes('good') || catName.includes('item') || catName.includes('material')) def = 'goods';
+      const defRadio = Array.from(radios).find(r => r.value === def);
+      if (defRadio) defRadio.checked = true;
+      toggleFields(def);
+    }
+  </script>
+{% endblock %}

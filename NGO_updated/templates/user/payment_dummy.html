@@ -1,0 +1,142 @@
+{% extends 'user/base.html' %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-7 col-xl-6">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <h4 class="mb-3">Complete Payment</h4>
+          <div class="d-flex align-items-center mb-3">
+            {% if category and category[3] %}
+              <img src="{{ url_for('static', filename='uploads/' + category[3]) }}" alt="Category" class="rounded me-3 d-none d-sm-block" style="width:64px;height:64px;object-fit:cover;" onerror="this.style.display='none'">
+            {% endif %}
+            <div class="flex-grow-1">
+              <div class="fw-semibold">{{ category[1] if category else 'Donation' }}</div>
+              <div class="text-muted small text-truncate">{{ category[5] if category else '' }}</div>
+            </div>
+          </div>
+
+          <div class="border rounded p-3 mb-4 bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted">Amount</span>
+              <strong class="fs-5">₹ {{ '%.2f'|format(amount or 0) }}</strong>
+            </div>
+          </div>
+
+          <form id="payment-form">
+            <div class="mb-3">
+              <label class="form-label">Card Number</label>
+              <input type="text" class="form-control" placeholder="4111 1111 1111 1111" value="4111 1111 1111 1111">
+            </div>
+            <div class="row">
+              <div class="col-6 mb-3">
+                <label class="form-label">Expiry</label>
+                <input type="text" class="form-control" placeholder="12/28" value="12/28">
+              </div>
+              <div class="col-6 mb-3">
+                <label class="form-label">CVV</label>
+                <input type="text" class="form-control" placeholder="123" value="123">
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="pay-btn" type="submit" class="btn btn-primary w-100">Pay Now</button>
+              <a id="cancel-link" href="{{ url_for('user_donate', category_id=category[0]) }}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="success-overlay" class="position-fixed top-0 start-0 w-100 h-100 d-none" style="background: rgba(0,0,0,0.6); z-index: 1055;" role="dialog" aria-modal="true" aria-live="polite">
+  <div class="d-flex h-100 w-100 align-items-center justify-content-center p-3">
+    <div class="bg-white rounded shadow p-4 text-center" style="max-width: 420px; width: 100%;">
+      <div class="mb-3" id="anim-container">
+        <img src="{{ url_for('static', filename='css/ajax-loader.gif') }}" alt="Processing" style="width:72px;height:72px;" id="processing-gif">
+        <div id="success-anim" class="d-none" aria-hidden="true" style="width:84px;height:84px; margin: 0 auto;">
+          <svg viewBox="0 0 52 52" width="84" height="84">
+            <circle cx="26" cy="26" r="25" fill="none" stroke="#22c55e" stroke-width="2" opacity="0.2" />
+            <circle id="success-ring" cx="26" cy="26" r="25" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157">
+              <animate attributeName="stroke-dashoffset" from="157" to="0" dur="0.6s" fill="freeze" begin="indefinite"/>
+            </circle>
+            <path id="success-check" d="M14 27 L22 34 L38 18" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="40" stroke-dashoffset="40">
+              <animate attributeName="stroke-dashoffset" from="40" to="0" dur="0.4s" fill="freeze" begin="indefinite"/>
+            </path>
+          </svg>
+        </div>
+      </div>
+      <h5 class="mb-1" id="overlay-title">Processing Payment...</h5>
+      <p class="text-muted mb-3" id="overlay-desc">Please wait while we confirm your payment.</p>
+      <button type="button" class="btn btn-primary w-100" id="continue-btn">Continue</button>
+    </div>
+  </div>
+  </div>
+
+<script>
+  (function(){
+    const form = document.getElementById('payment-form');
+    const overlay = document.getElementById('success-overlay');
+    const continueBtn = document.getElementById('continue-btn');
+    const payBtn = document.getElementById('pay-btn');
+    let redirectTo = null;
+
+    function showOverlay() {
+      overlay.classList.remove('d-none');
+    }
+    function hideOverlay() {
+      overlay.classList.add('d-none');
+    }
+
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      payBtn.disabled = true;
+      try {
+        const res = await fetch(window.location.href, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: new FormData(form)
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          const cancelEl = document.getElementById('cancel-link');
+          const fallbackUrl = cancelEl ? cancelEl.getAttribute('href') : '/user/donations';
+          redirectTo = (data.redirect && typeof data.redirect === 'string') ? data.redirect : fallbackUrl;
+          showOverlay();
+          // Transition from processing to success animation
+          const proc = document.getElementById('processing-gif');
+          const succ = document.getElementById('success-anim');
+          const title = document.getElementById('overlay-title');
+          const desc = document.getElementById('overlay-desc');
+          setTimeout(() => {
+            if (proc) proc.classList.add('d-none');
+            if (succ) {
+              succ.classList.remove('d-none');
+              succ.setAttribute('aria-hidden', 'false');
+              // kick off SVG animations
+              const ring = succ.querySelector('#success-ring animate');
+              const check = succ.querySelector('#success-check animate');
+              if (ring && ring.beginElement) ring.beginElement();
+              setTimeout(() => { if (check && check.beginElement) check.beginElement(); }, 300);
+            }
+            if (title) title.textContent = 'Payment Successful';
+            if (desc) desc.textContent = 'Thank you for your contribution! Redirecting...';
+          }, 250);
+          setTimeout(() => { window.location.href = redirectTo; }, 1600);
+        } else {
+          payBtn.disabled = false;
+          alert('Payment failed. Please try again.');
+        }
+      } catch (err) {
+        payBtn.disabled = false;
+        alert('Network error. Please try again.');
+      }
+    });
+
+    continueBtn.addEventListener('click', function(){
+      if (redirectTo) window.location.href = redirectTo;
+    });
+  })();
+</script>
+{% endblock %}

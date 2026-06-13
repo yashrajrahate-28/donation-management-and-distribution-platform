@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Registration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background: #fff;
+    }
+
+    .container {
+      display: flex;
+      min-height: 100vh;
+      flex-wrap: wrap;
+    }
+
+    .left {
+      flex: 1;
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .left h1 {
+      color: #ff5c5c;
+      font-size: 2.5rem;
+    }
+
+    .left p {
+      margin-top: 15px;
+      color: #555;
+      line-height: 1.6;
+    }
+
+    .shape-img {
+      margin: 30px auto;
+      width: 450px;
+      height: 250px;
+      background: url('/static/images/alide10.webp') center/cover no-repeat;
+    }
+
+    .right {
+      flex: 1;
+      background: #18324f;
+      background-image: url(/static/images/moroccan-flower-dark.png);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .form-box {
+      background: white;
+      color: black;
+      padding: 30px;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0px 6px 20px rgba(0,0,0,0.1);
+    }
+
+    .form-box h2 {
+      margin-bottom: 20px;
+      color: #ff5c5c;
+    }
+
+    .form-box input {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+
+    .form-box button {
+      width: 100%;
+      padding: 12px;
+      background: #ff5c5c;
+      border: none;
+      color: white;
+      font-size: 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .form-box button:hover {
+      background: #e14b4b;
+    }
+
+    .home-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #ff5c5c;
+      background: white;
+      border: 2px solid #ff5c5c;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: 0.3s ease;
+      box-shadow: 0px 3px 8px rgba(0,0,0,0.15);
+    }
+
+    .home-btn:hover {
+      background: #ff5c5c;
+      color: white;
+    }
+
+    @media(max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+      .left, .right {
+        flex: unset;
+        width: 100%;
+        padding: 40px 20px;
+      }
+      .left h1 {
+        font-size: 2rem;
+      }
+      .shape-img {
+        width: 200px;
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h3><a href="/" class="home-btn">Home</a></h3>
+
+    <!-- Left Side -->
+    <div class="left">
+      <div class="shape-img"></div>
+      <h1>Register Your NGO</h1>
+      <p>Fill in the details below to register your NGO and become part of our growing network of changemakers.</p>
+    </div>
+
+    <!-- Right Side -->
+    <div class="right">
+      <div class="form-box">
+        <h2>NGO Registration</h2>
+        <form action="/ngoregistration" method="post" enctype="multipart/form-data">
+          <input type="text" name="ngo_name" placeholder="NGO Name" required>
+          <input type="text" name="registration_number" placeholder="Registration Number">
+          <input type="date" name="date_of_registration" placeholder="Date of Registration">
+          <input type="text" name="address" placeholder="Address" required>
+          <input type="text" name="contact_person" placeholder="Contact Person" required>
+          <input type="email" name="contact_email" placeholder="Contact Email" required>
+          <input type="tel" name="contact_phone" placeholder="Contact Phone" required>
+          <input type="url" name="ngo_website" placeholder="NGO Website (optional)">
+          <label for="ngo_certificate">Upload NGO Certificate:</label>
+          <input type="file" name="ngo_certificate" accept=".pdf,.jpg,.png,.jpeg" required>
+          <label for="ngo_logo">Upload NGO Logo:</label>
+          <input type="file" name="ngo_logo" accept=".jpg,.png,.jpeg">
+          <input type="password" name="password" placeholder="Create Password" required>
+          <button type="submit">Register NGO</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

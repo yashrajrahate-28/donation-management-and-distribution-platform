@@ -1,0 +1,268 @@
+{% extends 'volunteer/base.html' %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row g-4">
+    <div class="col-12">
+      <div class="card shadow-sm p-3 d-flex flex-row align-items-center">
+        {% if volunteer.avatar %}
+          <img src="{{ url_for('static', filename='uploads/' ~ volunteer.avatar) }}" alt="Avatar" style="width:64px;height:64px;border-radius:50%;object-fit:cover;" class="me-3">
+        {% else %}
+          <div class="me-3" style="width:64px;height:64px;border-radius:50%;background:#f1f3f5;display:flex;align-items:center;justify-content:center;font-weight:700;color:#18324f;">{{ (volunteer.full_name or 'VO')[0:2] }}</div>
+        {% endif %}
+        <div>
+          <h5 class="mb-0">Tasks for {{ volunteer.full_name }}</h5>
+          <small class="text-muted">{{ volunteer.email }}</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div id="notice" class="alert d-none" role="alert"></div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="mb-0">Assigned Pickups</h6>
+          <small class="text-muted">Real-time</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle" id="assignedTbl">
+            <thead>
+  <tr>
+    <th class="text-nowrap">S.No</th>
+    <th>Donor</th>
+    <th>NGO</th>
+    <th>Category</th>
+    <th>Items</th>
+    <th>Date</th>
+    <th>Status</th>
+    <th>Donor Details</th>  <th>Action</th>
+  </tr>
+</thead>
+            <tbody id="assignedBody">
+              <tr><td colspan="8" class="text-center text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+      <div class="card p-3 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="mb-0">Delivery History</h6>
+          <small class="text-muted">Completed</small>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle" id="historyTbl">
+            <thead>
+              <tr>
+                <th class="text-nowrap">S.No</th>
+                <th>Donor</th>
+                <th>NGO</th>
+                <th>Category</th>
+                <th>Items</th>
+                <th>Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="7" class="text-center text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setNotice(kind, message){
+      const n = document.getElementById('notice');
+      if(!n) return;
+      n.className = 'alert alert-' + (kind || 'info');
+      n.textContent = message || '';
+      n.classList.toggle('d-none', !message);
+    }
+
+    async function fetchAssignments(){
+      try{
+        const res = await fetch("{{ url_for('api_volunteer_assignments') }}", {cache:'no-store', credentials:'same-origin'});
+        const data = await res.json();
+        return data.assignments || [];
+      }catch(e){ return []; }
+    }
+
+    // OTP Modal helpers
+    let currentPurpose = null; // 'pickup' | 'delivery'
+    let currentAssignment = null;
+
+    function showOtpModal(purpose, assignmentId){
+      currentPurpose = purpose;
+      currentAssignment = assignmentId;
+      const title = document.getElementById('otpModalLabel');
+      const help = document.getElementById('otpHelp');
+      title.textContent = purpose === 'pickup' ? 'Confirm Pickup (Email OTP)' : 'Confirm Delivery (Email OTP)';
+      help.textContent = purpose === 'pickup'
+        ? 'An OTP has been sent to your registered volunteer email. Enter it below to start the pickup.'
+        : 'An OTP has been sent to your registered volunteer email. Enter it below to complete the delivery.';
+      (document.getElementById('otpInput')||{}).value = '';
+      const modal = new bootstrap.Modal(document.getElementById('otpModal'));
+      modal.show();
+    }
+
+    async function requestOtp(purpose, assignmentId){
+      const endpoint = purpose === 'pickup'
+        ? "{{ url_for('volunteer_start_pickup_otp') }}"
+        : "{{ url_for('volunteer_start_delivery_otp') }}";
+      try{
+        setNotice('info', 'Sending OTP...');
+        const res = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify({assignment_id: assignmentId})});
+        const j = await res.json();
+        if(j && j.ok){
+          setNotice('success', 'OTP sent. Please check the email and enter the code.');
+          showOtpModal(purpose, assignmentId);
+        } else {
+          const err = (j && j.error) ? j.error : 'Failed to send OTP';
+          setNotice('danger', err);
+        }
+      }catch(e){ setNotice('danger', 'Failed to send OTP. Please try again.'); }
+    }
+
+    async function verifyOtp(){
+      const code = (document.getElementById('otpInput')||{}).value?.trim();
+      if(!code || !currentPurpose || !currentAssignment) return;
+      const endpoint = currentPurpose === 'pickup'
+        ? "{{ url_for('volunteer_verify_pickup_otp') }}"
+        : "{{ url_for('volunteer_verify_delivery_otp') }}";
+      try{
+        const res = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body: JSON.stringify({assignment_id: currentAssignment, otp: code})});
+        const j = await res.json();
+        if(j && j.ok){
+          const mEl = document.getElementById('otpModal');
+          const modal = bootstrap.Modal.getInstance(mEl);
+          modal?.hide();
+          setNotice('success', currentPurpose === 'pickup' ? 'Pickup confirmed.' : 'Delivery confirmed.');
+          renderAll();
+        } else {
+          const err = (j && j.error) ? j.error : 'Verification failed';
+          const fb = document.getElementById('otpFeedback');
+          if(fb){ fb.textContent = err; fb.classList.remove('d-none'); }
+        }
+      }catch(e){
+        const fb = document.getElementById('otpFeedback');
+        if(fb){ fb.textContent = 'Network error. Please try again.'; fb.classList.remove('d-none'); }
+      }
+    }
+
+    function renderAll(){
+      fetchAssignments().then(list => {
+        const assigned = list.filter(a => a.status !== 'Completed');
+        const completed = list.filter(a => a.status === 'Completed');
+
+        const assignedBody = document.getElementById('assignedBody');
+        const historyBody = document.getElementById('historyBody');
+
+        assignedBody.innerHTML = assigned.length ? assigned.map((a, idx) => {
+  const badge = a.status === 'In-Progress' ? 'bg-primary' : 'bg-secondary';
+  const actionBtn = a.status === 'In-Progress'
+    ? `<button class="btn btn-sm btn-success" data-delivery-otp="${a.assignment_id}">Mark Delivered</button>`
+    : `<button class="btn btn-sm btn-outline-primary" data-pickup-otp="${a.assignment_id}">Start Pickup</button>`;
+
+  // New Donor Detail Button
+  const detailBtn = `<button class="btn btn-sm btn-light border" onclick='showDonorDetails(${JSON.stringify(a)})'>
+                        <i class="bi bi-info-circle"></i> View Info
+                     </button>`;
+
+  return `<tr>
+    <td class="text-muted">${idx+1}</td>
+    <td>${a.donor||''}</td>
+    <td>${a.ngo_name||''}</td>
+    <td>${a.category||''}</td>
+    <td>${a.items||'—'}</td>
+    <td>${a.created_at||''}</td>
+    <td><span class="badge ${badge}">${a.status}</span></td>
+    <td>${detailBtn}</td> <td>${actionBtn}</td>
+    </tr>`;
+    }).join('') : `<tr><td colspan="9" class="text-center text-muted">No assignments yet.</td></tr>`;
+
+        historyBody.innerHTML = completed.length ? completed.map((a, idx) => {
+          return `<tr>
+            <td class=\"text-muted\">${idx+1}</td>
+            <td>${a.donor||''}</td>
+            <td>${a.ngo_name||''}</td>
+            <td>${a.category||''}</td>
+            <td>${a.items||'—'}</td>
+            <td>${a.created_at||''}</td>
+            <td><span class=\"badge bg-success\">Completed</span></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan=\"7\" class=\"text-center text-muted\">No deliveries yet.</td></tr>`;
+
+        // Wire actions with OTP
+        assignedBody.querySelectorAll('button[data-pickup-otp]').forEach(btn=>{
+          btn.addEventListener('click', ()=> requestOtp('pickup', Number(btn.getAttribute('data-pickup-otp'))));
+        });
+        assignedBody.querySelectorAll('button[data-delivery-otp]').forEach(btn=>{
+          btn.addEventListener('click', ()=> requestOtp('delivery', Number(btn.getAttribute('data-delivery-otp'))));
+        });
+      });
+    }
+
+    renderAll();
+    setInterval(renderAll, 15000);
+
+    function showDonorDetails(data) {
+  const body = document.getElementById('donorDetailBody');
+  body.innerHTML = `
+    <table class="table table-sm table-borderless">
+      <tr><th width="40%">Name:</th><td>${data.donor || 'N/A'}</td></tr>
+      <tr><th>Email:</th><td>${data.email_id || 'N/A'}</td></tr>
+      <tr><th>Mobile:</th><td>${data.mobile_number || 'N/A'}</td></tr>
+      <tr><th>Address:</th><td>${data.user_add || 'N/A'}</td></tr>
+      <tr><th>Registered On:</th><td>${data.user_since || 'N/A'}</td></tr>
+    </table>
+  `;
+  const modal = new bootstrap.Modal(document.getElementById('donorModal'));
+  modal.show();
+}
+
+  </script>
+
+  <!-- OTP Modal -->
+  <div class="modal fade" id="otpModal" tabindex="-1" aria-labelledby="otpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="otpModalLabel">Confirm Action</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="otpHelp" class="text-muted small mb-2">Enter the OTP sent to the email.</p>
+          <input id="otpInput" type="text" class="form-control" maxlength="6" placeholder="Enter 6-digit OTP" />
+          <div id="otpFeedback" class="text-danger small mt-2 d-none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="verifyOtp()">Verify OTP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="donorModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-light">
+        <h5 class="modal-title">Donor Information</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="donorDetailBody">
+        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

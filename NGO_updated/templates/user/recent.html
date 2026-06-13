@@ -1,0 +1,109 @@
+{% extends 'user/base.html' %}
+{% block content %}
+  <div class="container-fluid">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h4 class="mb-0">Recent Activity</h4>
+      <span class="badge bg-primary">{{ donations|length if donations else 0 }}</span>
+    </div>
+
+    {% if donations and donations|length > 0 %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for d in donations %}
+      <div class="col">
+        <div class="card h-100 p-3">
+          <div class="d-flex align-items-start justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+              {% if d[10] %}
+                <img src="{{ url_for('static', filename='uploads/' ~ d[10]) }}" alt="{{ d[9] }}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;">
+              {% else %}
+                <div style="width:28px;height:28px;border-radius:50%;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;color:#18324f;">{{ (d[9] or 'NG')[:2] }}</div>
+              {% endif %}
+              <div>
+                <div class="small text-muted">{{ d[9] }}</div>
+                <div class="fw-semibold">{{ d[7] }}</div>
+              </div>
+            </div>
+            <span class="badge bg-success">{{ d[1]|capitalize }}</span>
+          </div>
+          <div class="mt-2 small text-muted">
+            {% if d[1] == 'money' %}
+              Donated <strong>₹{{ d[2] or 0 }}</strong>
+            {% else %}
+              Items: <strong>{{ d[3] or '—' }}</strong>
+            {% endif %}
+          </div>
+          {% if d[6] %}
+          <div class="mt-2">
+            <img src="{{ url_for('static', filename='uploads/' ~ d[6]) }}" alt="Donation image" style="max-width:100%;border-radius:8px;">
+          </div>
+          {% endif %}
+          <div class="d-flex justify-content-between align-items-center mt-2 small">
+            <span class="text-muted">{{ d[5] }}</span>
+            <span class="badge {{ 'bg-success' if d[4]=='Completed' else 'bg-secondary' }}">{{ d[4] }}</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">No recent activity yet. Start by donating from <a href="{{ url_for('user_donations') }}">Donations</a>.</div>
+    {% endif %}
+  <script>
+  async function refreshRecent(){
+    try{
+      const res = await fetch('/api/my_donations');
+      const data = await res.json();
+      const list = data.donations || [];
+      const container = document.querySelector('.container-fluid');
+      const grids = document.querySelector('.row.row-cols-1');
+      if(!container) return;
+      if(list.length === 0){ return; }
+      let html = `
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+          ${list.map(d => `
+            <div class="col">
+              <div class="card h-100 p-3">
+                <div class="d-flex align-items-start justify-content-between">
+                  <div class="d-flex align-items-center gap-2">
+                    ${d.ngo_logo ? `<img src="/static/uploads/${d.ngo_logo}" alt="${d.ngo_name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;">` : `<div style=\"width:28px;height:28px;border-radius:50%;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600;color:#18324f;\">${(d.ngo_name||'NG').slice(0,2)}</div>`}
+                    <div>
+                      <div class="small text-muted">${d.ngo_name||''}</div>
+                      <div class="fw-semibold">${d.category_name||''}</div>
+                    </div>
+                  </div>
+                  <span class="badge bg-success">${(d.donation_type||'').charAt(0).toUpperCase()+(d.donation_type||'').slice(1)}</span>
+                </div>
+                <div class="mt-2 small text-muted">
+                  ${d.donation_type==='money' ? `Donated <strong>₹${d.amount||0}</strong>` : `Items: <strong>${d.items||'—'}</strong>`}
+                </div>
+                ${d.donation_image ? `<div class=\"mt-2\"><img src=\"/static/uploads/${d.donation_image}\" alt=\"Donation image\" style=\"max-width:100%;border-radius:8px;\"></div>` : ''}
+                <div class="d-flex justify-content-between align-items-center mt-2 small">
+                  <span class="text-muted">${d.created_at||''}</span>
+                  <span class="badge ${d.status==='Completed' ? 'bg-success' : 'bg-secondary'}">${d.status||'Pending'}</span>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+      const target = document.querySelector('.container-fluid > .row.row-cols-1');
+      const wrapper = document.querySelector('.container-fluid');
+      const listNode = document.querySelector('.container-fluid .row.row-cols-1');
+      const afterHeader = document.querySelector('.container-fluid .d-flex.align-items-center.justify-content-between.mb-3');
+      const existingGrid = document.querySelector('.container-fluid .row.row-cols-1');
+      const gridParent = afterHeader?.parentElement;
+      if(gridParent){
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newGrid = doc.body.firstElementChild;
+        const oldGrid = document.querySelector('.container-fluid .row.row-cols-1, .container-fluid .row.row-cols-md-2');
+        if(oldGrid){ oldGrid.replaceWith(newGrid); }
+        else { afterHeader.insertAdjacentElement('afterend', newGrid); }
+      }
+    }catch(e){ /* ignore */ }
+  }
+  // poll every 8s
+  setInterval(refreshRecent, 8000);
+  // run once on load
+  refreshRecent();
+  </script>
+  </div>
+{% endblock %}

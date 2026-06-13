@@ -1,0 +1,234 @@
+{% extends 'ngo/base.html' %}
+{% block content %}
+  <div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h1 class="h4 mb-0">Volunteers</h1>
+      <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#volForm">+ Add Volunteer</button>
+    </div>
+
+    <div id="volForm" class="collapse mb-3">
+      <div class="card p-3">
+        <form action="{{ url_for('create_volunteer') }}" method="post" class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Phone</label>
+            <input type="tel" name="phone" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </div>
+          <div class="col-12 text-end">
+            <button class="btn btn-success">Add Volunteer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Non-money Donations: Assign Pickups -->
+    <div class="card p-3 mb-3">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-2 gap-2">
+        <h5 class="mb-0">Pending Pickups (Non-money Donations)</h5>
+        <div class="d-flex align-items-center gap-2">
+          <div class="small text-muted">Assign a volunteer to collect items</div>
+          <button id="autoAssignBtn" class="btn btn-outline-primary btn-sm">Auto Assign</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th class="text-nowrap">S.No</th>
+              <th>Donor</th>
+              <th>Category</th>
+              <th>Items</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Assign</th>
+            </tr>
+          </thead>
+          <tbody id="pickupsBody">
+            <tr><td colspan="7" class="text-center text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in volunteers %}
+          <tr>
+            <td>{{ v[0] }}</td>
+            <td>{{ v[1] }}</td>
+            <td>{{ v[2] }}</td>
+            <td>{{ v[3] }}</td>
+            <td>{{ v[4] }}</td>
+            <td><span class="badge {{ 'bg-success' if v[5] == 'Active' else 'bg-secondary' }}">{{ v[5] }}</span></td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editVolunteer{{ v[0] }}">
+                Edit
+              </button>
+              <form action="{{ url_for('delete_volunteer', volunteer_id=v[0]) }}" method="post" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this volunteer?')">Delete</button>
+              </form>
+            </td>
+          </tr>
+          
+          <!-- Edit Volunteer Modal -->
+          <div class="modal fade" id="editVolunteer{{ v[0] }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">Edit Volunteer</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ url_for('update_volunteer', volunteer_id=v[0]) }}" method="post" class="modal-body">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label">Name</label>
+                      <input type="text" name="name" value="{{ v[1] }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">Email</label>
+                      <input type="email" name="email" value="{{ v[2] }}" class="form-control" required>
+                    </div>
+                    <input type="hidden" name="old_email" value="{{ v[2] }}">
+                    <div class="col-md-6">
+                      <label class="form-label">Phone</label>
+                      <input type="tel" name="phone" value="{{ v[3] }}" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">New Password <span class="text-muted small">(leave blank to keep)</span></label>
+                      <input type="password" name="password" class="form-control" placeholder="Enter new password">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label">Status</label>
+                      <select name="status" class="form-select">
+                        <option {{ 'selected' if v[5]=='Active' else '' }}>Active</option>
+                        <option {{ 'selected' if v[5]=='Inactive' else '' }}>Inactive</option>
+                      </select>
+                    </div>
+                    <div class="col-12 text-end">
+                      <button class="btn btn-primary">Save Changes</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-muted">No volunteers yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    async function fetchVolunteers() {
+      try {
+        const res = await fetch("{{ url_for('api_ngo_volunteers') }}", {cache:'no-store'});
+        const data = await res.json();
+        return data.volunteers || [];
+      } catch (e) { return []; }
+    }
+
+    async function fetchPickups() {
+      try {
+        const res = await fetch("{{ url_for('api_ngo_pickups') }}", {cache:'no-store'});
+        const data = await res.json();
+        return data.pickups || [];
+      } catch (e) { return []; }
+    }
+
+    async function renderPickups() {
+      const body = document.getElementById('pickupsBody');
+      if (!body) return;
+      const [pickups, volunteers] = await Promise.all([fetchPickups(), fetchVolunteers()]);
+      if (!pickups.length) {
+        body.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No pending pickups.</td></tr>`;
+        return;
+      }
+      const options = volunteers.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+      body.innerHTML = pickups.map((p, idx) => {
+        const assigned = p.status === 'Assigned' && p.volunteer_name;
+        const assignCtl = assigned ? `<span class="badge bg-info">${p.volunteer_name}</span>` : `
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" data-donation-id="${p.donation_id}" ${volunteers.length? '' : 'disabled'}>
+              <option value="">${volunteers.length? 'Select volunteer' : 'No active volunteers'}</option>
+              ${options}
+            </select>
+            <button class="btn btn-sm btn-primary" data-assign="${p.donation_id}" ${volunteers.length? '' : 'disabled'}>Assign</button>
+          </div>`;
+        const badgeCls = p.status === 'Assigned' ? 'bg-success' : 'bg-secondary';
+        return `
+          <tr>
+            <td class="text-muted">${idx+1}</td>
+            <td>${p.donor || ''}</td>
+            <td>${p.category || ''}</td>
+            <td>${p.items || '—'}</td>
+            <td>${p.created_at || ''}</td>
+            <td><span class="badge ${badgeCls}">${p.status}</span></td>
+            <td>${assignCtl}</td>
+          </tr>`;
+      }).join('');
+
+      // Wire assign buttons
+      body.querySelectorAll('button[data-assign]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const donationId = btn.getAttribute('data-assign');
+          const sel = body.querySelector(`select[data-donation-id="${donationId}"]`);
+          const volunteerId = sel && sel.value;
+          if (!volunteerId) return;
+          try {
+            const resp = await fetch("{{ url_for('assign_pickup') }}", {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ donation_id: Number(donationId), volunteer_id: Number(volunteerId) })
+            });
+            const j = await resp.json();
+            if (j && j.ok) {
+              renderPickups();
+            }
+          } catch (e) {}
+        });
+      });
+    }
+
+    renderPickups();
+    setInterval(renderPickups, 15000);
+
+    document.getElementById('autoAssignBtn')?.addEventListener('click', async () => {
+      try{
+        const res = await fetch("{{ url_for('auto_assign_pickups') }}", {method:'POST'});
+        await res.json();
+        renderPickups();
+      }catch(e){}
+    });
+  </script>
+{% endblock %}
